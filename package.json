@@ -51,7 +51,7 @@
     "ts-jest": "^29.1.0",
     "ts-node": "^10.9.0",
     "typescript": "^5.0.0",
-    "typescript-eslint": "^8.47.0"
+    "typescript-eslint": "^8.75.0"
   },
   "dependencies": {
     "@dqbd/tiktoken": "^1.0.22",
