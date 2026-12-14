@@ -100,6 +100,10 @@ jobs:
             npm install
           fi
 
+      - name: Load database schema
+        run: |
+          node -e "const {Client}=require('pg');const sql=require('fs').readFileSync('database/schema.sql','utf8');const c=new Client({connectionString:process.env.DATABASE_URL});c.connect().then(()=>c.query(sql)).then(()=>c.end()).catch(e=>{console.error(e.message);process.exit(1)})"
+
       - name: Build project
         run: npm run build
 
