@@ -20,6 +20,9 @@ jobs:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/test
       REDIS_URL: redis://redis:6379
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: test
       PROPERTY_TEST_RUNS: 100
       # Test environment variables (API keys not needed for most tests)
       JWT_SECRET: test-secret-key-for-ci
