@@ -1,3 +1,4 @@
+# This repository only allows local actions, so these jobs use plain run steps.
 name: Test
 
 on:
@@ -10,66 +11,44 @@ jobs:
   test:
     name: Run Tests
     runs-on: ubuntu-latest
+    container: node:22.23.4
 
     permissions:
       contents: read
-      pull-requests: write
-      issues: write
-      checks: write
 
     env:
       NODE_ENV: test
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test
-      REDIS_URL: redis://localhost:6379
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/test
+      REDIS_URL: redis://redis:6379
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: test
       PROPERTY_TEST_RUNS: 100
       # Test environment variables (API keys not needed for most tests)
       JWT_SECRET: test-secret-key-for-ci
       API_KEY_SALT: test-salt-for-ci
 
+    services:
+      postgres:
+        image: postgres:14-alpine
+        env:
+          POSTGRES_DB: test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 2s --health-retries 30
+
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup PostgreSQL
         run: |
-          docker run -d \
-            --name test-postgres \
-            -e POSTGRES_DB=test \
-            -e POSTGRES_USER=postgres \
-            -e POSTGRES_PASSWORD=postgres \
-            -p 5432:5432 \
-            postgres:14-alpine
-          
-          # Wait for PostgreSQL to be ready
-          for i in {1..30}; do
-            if docker exec test-postgres pg_isready -U postgres > /dev/null 2>&1; then
-              echo "PostgreSQL is ready!"
-              break
-            fi
-            sleep 2
-          done
-
-      - name: Setup Redis
-        run: |
-          docker run -d \
-            --name test-redis \
-            -p 6379:6379 \
-            redis:7-alpine
-          
-          # Wait for Redis to be ready
-          for i in {1..30}; do
-            if docker exec test-redis redis-cli ping | grep -q PONG; then
-              echo "Redis is ready!"
-              break
-            fi
-            sleep 2
-          done
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22.23.4'
-          cache: 'npm'
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git init -q .
+          git fetch -q --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
 
       - name: Install dependencies
         run: |
@@ -83,48 +62,13 @@ jobs:
             npm install
           fi
 
+      - name: Load database schema
+        run: |
+          node -e "const {Client}=require('pg');const sql=require('fs').readFileSync('database/schema.sql','utf8');const c=new Client({connectionString:process.env.DATABASE_URL});c.connect().then(()=>c.query(sql)).then(()=>c.end()).catch(e=>{console.error(e.message);process.exit(1)})"
+
       - name: Build project
         run: npm run build
 
       - name: Run tests
         run: npm run test:ci
         continue-on-error: false
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results
-          path: |
-            junit.xml
-            coverage/
-          retention-days: 30
-
-      - name: Comment PR with test results
-        if: github.event_name == 'pull_request' && always()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            if (fs.existsSync('junit.xml')) {
-              const results = fs.readFileSync('junit.xml', 'utf8');
-              // Parse and summarize test results
-              const testCount = (results.match(/testsuite/g) || []).length;
-              const failureCount = (results.match(/failure/g) || []).length;
-              
-              const comment = `## Test Results
-              
-              - **Tests Run**: ${testCount}
-              - **Failures**: ${failureCount}
-              - **Status**: ${failureCount === 0 ? '✅ All tests passed' : '❌ Some tests failed'}
-              
-              See workflow logs for detailed results.`;
-              
-              github.rest.issues.createComment({
-                issue_number: context.issue.number,
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                body: comment
-              });
-            }
-
