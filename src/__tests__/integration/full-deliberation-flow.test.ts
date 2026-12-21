@@ -31,7 +31,7 @@ class MockProviderAdapter extends BaseProviderAdapter {
   private responseText: string;
   private shouldFail: boolean;
 
-  constructor(apiKey: string, responseText: string = 'Test response', shouldFail: boolean = false) {
+  constructor(apiKey: string, responseText: string = 'Test response', shouldFail: boolean = false, private signResponse: boolean = true) {
     super(apiKey);
     this.responseText = responseText;
     this.shouldFail = shouldFail;
@@ -53,7 +53,7 @@ class MockProviderAdapter extends BaseProviderAdapter {
       await new Promise(resolve => setTimeout(resolve, 10));
 
       return {
-        content: `${this.responseText} from ${member.id}`,
+        content: this.signResponse ? `${this.responseText} from ${member.id}` : this.responseText,
         tokenUsage: {
           promptTokens: 10,
           completionTokens: 20,
@@ -453,8 +453,8 @@ describe('Integration Tests - Full Deliberation Flow', () => {
       expect(result2.consensusDecision.content).toBeDefined();
 
       // Both requests should succeed
-      expect(decision1.contributingMembers.length).toBeGreaterThan(0);
-      expect(decision2.contributingMembers.length).toBeGreaterThan(0);
+      expect(result1.consensusDecision.contributingMembers.length).toBeGreaterThan(0);
+      expect(result2.consensusDecision.contributingMembers.length).toBeGreaterThan(0);
     });
   });
 
@@ -579,9 +579,9 @@ describe('Integration Tests - Full Deliberation Flow', () => {
     it('should use consensus extraction for high agreement', async () => {
       // All adapters return similar responses
       const adapters = new Map([
-        ['member-1', new MockProviderAdapter('key1', 'Paris is the capital')],
-        ['member-2', new MockProviderAdapter('key2', 'Paris is the capital')],
-        ['member-3', new MockProviderAdapter('key3', 'Paris is the capital')]
+        ['member-1', new MockProviderAdapter('key1', 'Paris is the capital', false, false)],
+        ['member-2', new MockProviderAdapter('key2', 'Paris is the capital', false, false)],
+        ['member-3', new MockProviderAdapter('key3', 'Paris is the capital', false, false)]
       ]);
 
       const members: CouncilMember[] = [

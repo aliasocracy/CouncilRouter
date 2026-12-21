@@ -162,9 +162,16 @@ describe('Sync Scheduler Property Tests', () => {
                         const scrapingCalls = mockPricingScraper.scrapePricing.mock.calls;
                         const scrapedProviders = new Set(scrapingCalls.map(call => call[0]));
 
-                        // All providers should have been scraped
+                        // Every provider with models is scraped; one with none is
+                        // reported as a discovery error instead
                         for (const provider of allProviders) {
-                            expect(scrapedProviders.has(provider)).toBe(true);
+                            if (modelTemplate.length > 0) {
+                                expect(scrapedProviders.has(provider)).toBe(true);
+                            } else {
+                                expect(result.errors).toContainEqual(
+                                    expect.objectContaining({ provider, stage: 'discovery' })
+                                );
+                            }
                         }
 
                         // Result should include models from all providers

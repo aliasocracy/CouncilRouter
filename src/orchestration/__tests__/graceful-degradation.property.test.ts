@@ -350,12 +350,12 @@ describe('Property Test: Graceful Degradation with Partial Responses', () => {
           expect(result.consensusDecision.contributingMembers).toHaveLength(expectedSuccessfulCount);
 
           // 5. Consensus decision should have valid structure
-          expect(result.confidence).toBeDefined();
-          expect(['high', 'medium', 'low']).toContain(result.confidence);
-          expect(result.agreementLevel).toBeGreaterThanOrEqual(0);
-          expect(result.agreementLevel).toBeLessThanOrEqual(1);
-          expect(result.synthesisStrategy).toBeDefined();
-          expect(result.timestamp).toBeInstanceOf(Date);
+          expect(result.consensusDecision.confidence).toBeDefined();
+          expect(['high', 'medium', 'low']).toContain(result.consensusDecision.confidence);
+          expect(result.consensusDecision.agreementLevel).toBeGreaterThanOrEqual(0);
+          expect(result.consensusDecision.agreementLevel).toBeLessThanOrEqual(1);
+          expect(result.consensusDecision.synthesisStrategy).toBeDefined();
+          expect(result.consensusDecision.timestamp).toBeInstanceOf(Date);
         }
       ),
       { numRuns: 100 }
@@ -492,11 +492,11 @@ describe('Property Test: Graceful Degradation with Partial Responses', () => {
           expect(result.consensusDecision.content.length).toBeGreaterThan(0);
 
           // 3. Should have valid confidence level
-          expect(['high', 'medium', 'low']).toContain(result.confidence);
+          expect(['high', 'medium', 'low']).toContain(result.consensusDecision.confidence);
 
           // 4. Agreement level should be valid
-          expect(result.agreementLevel).toBeGreaterThanOrEqual(0);
-          expect(result.agreementLevel).toBeLessThanOrEqual(1);
+          expect(result.consensusDecision.agreementLevel).toBeGreaterThanOrEqual(0);
+          expect(result.consensusDecision.agreementLevel).toBeLessThanOrEqual(1);
 
           // 5. Contributing members should match successful members
           const expectedSuccessfulCount = councilConfig.members.length - numMembersToFail;

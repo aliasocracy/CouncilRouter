@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 /**
  * Integration Test: Metrics Tracking End-to-End
  * Feature: metrics-tracking
@@ -61,9 +62,9 @@ describe('Metrics Tracking Integration', () => {
         );
 
         // Clean up test data
-        await db.query('DELETE FROM cost_records WHERE request_id LIKE \'test-%\'');
+        await db.query('DELETE FROM cost_records WHERE request_id::text LIKE \'test-%\'');
         await db.query('DELETE FROM provider_health WHERE provider_id LIKE \'test-%\'');
-        await db.query('DELETE FROM requests WHERE id LIKE \'test-%\'');
+        await db.query('DELETE FROM requests WHERE id::text LIKE \'test-%\'');
     });
 
     afterAll(async () => {
@@ -78,7 +79,7 @@ describe('Metrics Tracking Integration', () => {
             return;
         }
 
-        const requestId = 'test-metrics-' + Date.now();
+        const requestId = randomUUID();
         const userRequest: UserRequest = {
             id: requestId,
             query: 'What is 2+2?',
@@ -172,7 +173,7 @@ describe('Metrics Tracking Integration', () => {
             }])
         );
 
-        const requestId = 'test-health-' + Date.now();
+        const requestId = randomUUID();
         const userRequest: UserRequest = {
             id: requestId,
             query: 'What is the capital of France?',
@@ -271,7 +272,7 @@ describe('Metrics Tracking Integration', () => {
             return;
         }
 
-        const requestId = 'test-performance-' + Date.now();
+        const requestId = randomUUID();
         const userRequest: UserRequest = {
             id: requestId,
             query: 'Quick test',

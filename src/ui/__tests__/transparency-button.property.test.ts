@@ -62,7 +62,7 @@ describe('Property 40: Transparency mode button display', () => {
 
           // Verify transparency button exists in HTML
           expect(html).toContain('id="transparencyBtn"');
-          expect(html).toContain('class="btn-secondary transparency-toggle"');
+          expect(html).toContain('class="btn btn-secondary transparency-toggle"');
 
           // Verify button has onclick handler
           expect(html).toContain('onclick="toggleDeliberation()"');
@@ -75,7 +75,7 @@ describe('Property 40: Transparency mode button display', () => {
           expect(html).toMatch(/\.transparency-toggle\.visible\s*\{[^}]*display:\s*block/);
 
           // Verify that config loading sets visibility (with forced transparency check)
-          // Note: Current implementation always shows the button unless forced transparency is enabled
+          // The button is shown when transparency is enabled and not forced
           expect(html).toContain('if (!config.forcedTransparency)');
           expect(html).toContain("document.getElementById('transparencyBtn').classList.add('visible')");
         }
@@ -111,6 +111,7 @@ describe('Property 40: Transparency mode button display', () => {
             expect(loadConfigCode).toContain('config.transparencyEnabled');
             expect(loadConfigCode).toContain("getElementById('transparencyBtn')");
             expect(loadConfigCode).toContain("classList.add('visible')");
+            expect(loadConfigCode).toMatch(/if \(config\.transparencyEnabled\)[^;]*transparencyBtn[^;]*classList\.add\('visible'\)/);
           }
         }
       ),

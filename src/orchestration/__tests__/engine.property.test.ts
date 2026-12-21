@@ -835,15 +835,14 @@ describe('Property Test: Peer Response Sharing Completeness', () => {
           for (const log of requestLog) {
             const prompt = log.prompt;
 
-            // The prompt should mention "other council members" or similar
-            expect(prompt).toContain('council member');
+            // The prompt should introduce the peers' answers
+            expect(prompt).toContain("OTHER COUNCIL MEMBERS' ANSWERS:");
 
-            // The prompt should contain content from peer responses
-            // (checking for the pattern "Council Member" which appears in the prompt)
-            const peerMentions = (prompt.match(/Council Member \d+/g) || []).length;
-
-            // Should mention at least one peer (N-1 peers for N members)
-            expect(peerMentions).toBeGreaterThan(0);
+            // Every peer should be attributed by id (N-1 peers for N members)
+            const peers = councilConfig.members.filter(m => m.id !== log.member.id);
+            for (const peer of peers) {
+              expect(prompt).toContain(`[${peer.id}]:`);
+            }
           }
         }
       ),

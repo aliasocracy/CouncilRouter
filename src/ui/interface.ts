@@ -888,7 +888,7 @@ export class UserInterface {
         const data = await response.json();
         config = { ...config, ...data };
         if (!config.forcedTransparency) {
-          document.getElementById('transparencyBtn').classList.add('visible');
+          if (config.transparencyEnabled) document.getElementById('transparencyBtn').classList.add('visible');
         }
         if (config.forcedTransparency) {
           deliberationVisible = true;

@@ -100,7 +100,8 @@ describe('API Gateway Idempotency Integration - Property Tests', () => {
   test('Property 6: Normal processing without key', async () => {
     await fc.assert(
       fc.asyncProperty(
-        fc.string({ minLength: 1, maxLength: 100 }),
+        // Blank queries are rejected with 400 by design
+        fc.string({ minLength: 1, maxLength: 100 }).filter(q => q.trim().length > 0),
         async (query) => {
           // Mock a successful consensus decision
           const decision: ConsensusDecision = {

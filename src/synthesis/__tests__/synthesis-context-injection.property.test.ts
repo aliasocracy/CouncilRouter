@@ -305,7 +305,8 @@ describe('SynthesisEngine - Synthesis Context Injection Property Tests', () => {
   test('Property 4: Meta-synthesis prompts for code include production-ready requirements', async () => {
     await fc.assert(
       fc.asyncProperty(
-        userRequestArb,
+        // Code mode is chosen from the query, so ask for code
+        userRequestArb.map(r => ({ ...r, query: `Write a function: ${r.query}` })),
         fc.array(
           fc.record({
             councilMemberId: fc.oneof(
@@ -420,7 +421,9 @@ describe('SynthesisEngine - Synthesis Context Injection Property Tests', () => {
             moderatorStrategy: { type: 'strongest' }
           };
 
-          await engine.synthesize(request, thread, strategy);
+          // Code mode is chosen from the query, so code cases must ask for code
+          const query = testCase.isCode ? `Write a function: ${request.query}` : request.query;
+          await engine.synthesize({ ...request, query }, thread, strategy);
 
           expect(capturedPrompts.length).toBeGreaterThan(0);
           const prompt = capturedPrompts[0];

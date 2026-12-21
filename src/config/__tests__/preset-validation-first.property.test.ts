@@ -10,10 +10,19 @@
  */
 
 import * as fc from 'fast-check';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { ConfigurationManager, ConfigurationValidationError } from '../manager';
 import { Pool } from 'pg';
 import { RedisClientType } from 'redis';
 import { ConfigPreset } from '../../types/core';
+
+// Presets live in the council_presets table; serve the real seed rows from the schema
+const seededPresets = new Map(
+  [...readFileSync(join(__dirname, '../../../database/schema.sql'), 'utf8')
+    .matchAll(/\('([a-z-]+-council)', '(\{.*\})'::jsonb\)/g)]
+    .map(match => [match[1], JSON.parse(match[2])])
+);
 
 // Mock dependencies
 jest.mock('pg');
@@ -27,7 +36,14 @@ describe('Property Test: Preset Validation Occurs First', () => {
   beforeEach(() => {
     // Create mock database pool
     mockDb = {
-      query: jest.fn().mockImplementation(async (query: string) => {
+      query: jest.fn().mockImplementation(async (query: string, params?: unknown[]) => {
+        if (query.includes('array_agg(preset_name)')) {
+          return { rows: [{ presets: [...seededPresets.keys()] }], rowCount: 1 };
+        }
+        if (query.includes('SELECT config_data FROM council_presets')) {
+          const config = seededPresets.get(params?.[0] as string);
+          return { rows: config ? [{ config_data: config }] : [], rowCount: config ? 1 : 0 };
+        }
         // Handle version query
         if (query.includes('COALESCE(MAX(version), 0)')) {
           return { rows: [{ max_version: 0 }], rowCount: 1 };
@@ -41,6 +57,7 @@ describe('Property Test: Preset Validation Occurs First', () => {
     mockRedis = {
       get: jest.fn().mockResolvedValue(null),
       set: jest.fn().mockResolvedValue('OK'),
+      setEx: jest.fn().mockResolvedValue('OK'),
       del: jest.fn().mockResolvedValue(1)
     } as any;
 

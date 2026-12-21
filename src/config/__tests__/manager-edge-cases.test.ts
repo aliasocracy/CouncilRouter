@@ -8,6 +8,8 @@
 import { ConfigurationManager, ConfigurationValidationError } from '../manager';
 import { Pool } from 'pg';
 import { RedisClientType } from 'redis';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { CouncilConfig, DeliberationConfig, SynthesisConfig, PerformanceConfig, TransparencyConfig, ConfigPreset } from '../../types/core';
 
 // Mock dependencies
@@ -27,6 +29,7 @@ describe('Configuration Manager Edge Cases - Invalid Configs', () => {
     mockRedis = {
       get: jest.fn().mockResolvedValue(null),
       set: jest.fn().mockResolvedValue('OK'),
+      setEx: jest.fn().mockResolvedValue('OK'),
       del: jest.fn().mockResolvedValue(1)
     } as any;
 
@@ -130,14 +133,14 @@ describe('Configuration Manager Edge Cases - Invalid Configs', () => {
   });
 
   describe('Circular Dependencies (Requirement 8.5)', () => {
-    test('should detect and prevent circular dependencies', () => {
+    test('should detect and prevent circular dependencies', async () => {
       // Configuration Manager doesn't have circular dependencies in its structure
       // This test verifies that preset validation prevents invalid presets
       const invalidPreset = 'invalid-preset' as ConfigPreset;
       
-      expect(() => {
-        (configManager as any).validatePreset(invalidPreset);
-      }).toThrow(ConfigurationValidationError);
+      await expect(
+        (configManager as any).validatePreset(invalidPreset)
+      ).rejects.toThrow(ConfigurationValidationError);
     });
   });
 });
@@ -155,6 +158,7 @@ describe('Configuration Manager Edge Cases - Cache Failures', () => {
     mockRedis = {
       get: jest.fn().mockResolvedValue(null),
       set: jest.fn().mockResolvedValue('OK'),
+      setEx: jest.fn().mockResolvedValue('OK'),
       del: jest.fn().mockResolvedValue(1)
     } as any;
 
@@ -270,6 +274,7 @@ describe('Configuration Manager Edge Cases - Concurrent Updates', () => {
     mockRedis = {
       get: jest.fn().mockResolvedValue(null),
       set: jest.fn().mockResolvedValue('OK'),
+      setEx: jest.fn().mockResolvedValue('OK'),
       del: jest.fn().mockResolvedValue(1)
     } as any;
 
@@ -393,6 +398,12 @@ describe('Configuration Manager Edge Cases - Concurrent Updates', () => {
   });
 });
 
+// Presets live in the council_presets table; use the real seed row from the schema
+const fastCouncilPreset = () => JSON.parse(
+  readFileSync(join(__dirname, '../../../database/schema.sql'), 'utf8')
+    .match(/\('fast-council', '(\{.*\})'::jsonb\)/)![1]
+);
+
 describe('Configuration Manager Edge Cases - Preset Management', () => {
   let configManager: ConfigurationManager;
   let mockDb: jest.Mocked<Pool>;
@@ -406,6 +417,7 @@ describe('Configuration Manager Edge Cases - Preset Management', () => {
     mockRedis = {
       get: jest.fn().mockResolvedValue(null),
       set: jest.fn().mockResolvedValue('OK'),
+      setEx: jest.fn().mockResolvedValue('OK'),
       del: jest.fn().mockResolvedValue(1)
     } as any;
 
@@ -436,6 +448,8 @@ describe('Configuration Manager Edge Cases - Preset Management', () => {
       // Transparency: version, deactivate, insert
       // Total: 15 calls
       mockDb.query
+        .mockResolvedValueOnce({ rows: [{ presets: ['fast-council'] }], rowCount: 1 }) // Preset name validation
+        .mockResolvedValueOnce({ rows: [{ config_data: fastCouncilPreset() }], rowCount: 1 }) // Preset lookup
         .mockResolvedValueOnce({ rows: [{ max_version: 0 }], rowCount: 1 }) // Council version
         .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // Council deactivate
         .mockResolvedValueOnce({ rows: [], rowCount: 1 }) // Council insert
@@ -465,6 +479,8 @@ describe('Configuration Manager Edge Cases - Preset Management', () => {
 
       // Mock all update methods - each config type needs version query, deactivate, and insert
       mockDb.query
+        .mockResolvedValueOnce({ rows: [{ presets: ['fast-council'] }], rowCount: 1 }) // Preset name validation
+        .mockResolvedValueOnce({ rows: [{ config_data: fastCouncilPreset() }], rowCount: 1 }) // Preset lookup
         .mockResolvedValueOnce({ rows: [{ max_version: 0 }], rowCount: 1 }) // Council version
         .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // Council deactivate
         .mockResolvedValueOnce({ rows: [], rowCount: 1 }) // Council insert
