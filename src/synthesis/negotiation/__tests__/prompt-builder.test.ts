@@ -41,7 +41,7 @@ describe('NegotiationPromptBuilder', () => {
 
       const prompt = builder.buildPrompt(query, responses, disagreements, agreements, examples);
 
-      expect(prompt).toContain('NEGOTIATION ROUND');
+      expect(prompt).toContain('CONSENSUS ROUND');
       expect(prompt).toContain(query);
       expect(prompt).toContain('member1');
       expect(prompt).toContain('member2');

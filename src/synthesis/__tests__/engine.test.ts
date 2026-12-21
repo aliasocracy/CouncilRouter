@@ -121,7 +121,7 @@ describe('SynthesisEngine', () => {
 
         const result = await engine.synthesize(request, thread, strategy);
 
-        expect(result.content).toContain('All council members agree');
+        expect(result.content).toContain('**Consensus** (3/3 members agree)');
         expect(result.confidence).toBe('high');
         expect(result.agreementLevel).toBeGreaterThan(0.8);
         expect(result.contributingMembers).toHaveLength(3);
@@ -140,8 +140,8 @@ describe('SynthesisEngine', () => {
 
         const result = await engine.synthesize(request, thread, strategy);
 
-        expect(result.content).toContain('Majority position');
-        expect(result.content).toContain('Alternative perspectives');
+        expect(result.content).toContain('Majority Consensus');
+        expect(result.content).toContain('Alternative Perspectives');
         expect(result.confidence).toBe('medium');
         expect(result.contributingMembers).toHaveLength(3);
       });
@@ -157,7 +157,7 @@ describe('SynthesisEngine', () => {
         // Fixed: Now throws error instead of returning placeholder
         await expect(engine.synthesize(request, thread, strategy))
           .rejects
-          .toThrow('Cannot synthesize consensus: no council member responses available');
+          .toThrow('Cannot synthesize consensus: no initial responses (Round 0) available');
       });
     });
 

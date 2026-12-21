@@ -199,9 +199,13 @@ describe('UI Interface - Endpoint Handlers', () => {
       const app = (ui as any).app;
       const response = await request(app).get('/api/ui/config');
 
-      expect(response.status).toBe(500);
-      expect(response.body).toHaveProperty('error');
-      expect(response.body.error).toBe('Failed to load configuration');
+      // The UI stays usable: 200 with safe defaults and an error note
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        transparencyEnabled: false,
+        forcedTransparency: false,
+        error: 'Failed to load config'
+      });
     });
   });
 });
@@ -367,8 +371,13 @@ describe('UI Interface - Static Assets & Errors', () => {
       const app = (ui as any).app;
       const response = await request(app).get('/api/ui/config');
 
-      expect(response.status).toBe(500);
-      expect(response.body.error).toBe('Failed to load configuration');
+      // The UI stays usable: 200 with safe defaults and an error note
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        transparencyEnabled: false,
+        forcedTransparency: false,
+        error: 'Failed to load config'
+      });
     });
   });
 
@@ -380,8 +389,13 @@ describe('UI Interface - Static Assets & Errors', () => {
       const app = (ui as any).app;
       const response = await request(app).get('/api/ui/config');
 
-      expect(response.status).toBe(500);
-      expect(response.body).toHaveProperty('error');
+      // The UI stays usable: 200 with safe defaults and an error note
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        transparencyEnabled: false,
+        forcedTransparency: false,
+        error: 'Failed to load config'
+      });
     });
   });
 
@@ -394,8 +408,13 @@ describe('UI Interface - Static Assets & Errors', () => {
       const app = (ui as any).app;
       const response = await request(app).get('/api/ui/config');
 
-      expect(response.status).toBe(500);
-      expect(response.body).toHaveProperty('error');
+      // The UI stays usable: 200 with safe defaults and an error note
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        transparencyEnabled: false,
+        forcedTransparency: false,
+        error: 'Failed to load config'
+      });
     });
   });
 });

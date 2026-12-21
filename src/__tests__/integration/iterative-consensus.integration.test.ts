@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 /**
  * Integration Tests - Iterative Consensus
  * Tests end-to-end iterative consensus synthesis scenarios
@@ -716,6 +717,16 @@ describe("Iterative Consensus Integration Tests", () => {
         new MockConvergingProviderAdapter("key3", "member3", 0.6, 0.0),
       );
 
+      // Keep the answers divergent through every negotiation round
+      const divergent = [
+        "Economic factors and long-term sustainability matter most",
+        "Social equity needs immediate environmental action",
+        "Technological innovation plus regulation drives implementation",
+      ];
+      [...adapters.values()].forEach((adapter, index) =>
+        (adapter as MockConvergingProviderAdapter).setBaseResponse(divergent[index]),
+      );
+
       const providerPool = new MockProviderPool(testMembers, adapters);
 
       const synthesizer = new IterativeConsensusSynthesizer(
@@ -1135,7 +1146,7 @@ describe("Iterative Consensus Integration Tests", () => {
       );
 
       const request: UserRequest = {
-        id: "test-logging-1",
+        id: randomUUID(),
         query: "Test query",
         sessionId: "test-session",
         timestamp: new Date(),
@@ -1158,6 +1169,12 @@ describe("Iterative Consensus Integration Tests", () => {
             "Initial response from member3 for testing logging functionality.",
         },
       ]);
+
+      // negotiation_rounds.request_id references requests(id)
+      await pool.query(
+        "INSERT INTO requests (id, query, status, config_snapshot, created_at) VALUES ($1, $2, $3, $4, NOW())",
+        [request.id, request.query, "processing", "{}"],
+      );
 
       await synthesizer.synthesize(request, thread, defaultConfig);
 

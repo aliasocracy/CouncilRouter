@@ -30,7 +30,7 @@ describe("NegotiationPromptBuilder - Property-Based Tests", () => {
         fc.property(fc.string({ minLength: 1, maxLength: 500 }), (query) => {
           const prompt = builder.buildPrompt(query, [], [], [], []);
 
-          expect(prompt).toContain("ORIGINAL QUERY");
+          expect(prompt).toContain("USER QUESTION:");
           // The query will be sanitized before being added to the prompt
           // Check that the prompt contains a non-empty sanitized version
           const sanitizedQuery = query
@@ -90,7 +90,10 @@ describe("NegotiationPromptBuilder - Property-Based Tests", () => {
 
             responses.forEach((response) => {
               expect(prompt).toContain(response.councilMemberId);
-              expect(prompt).toContain(response.content);
+              // The default prompt carries each position's core answer
+              expect(prompt).toContain(
+                (builder as any).extractCoreAnswer(response.content),
+              );
             });
           },
         ),
@@ -151,7 +154,10 @@ describe("NegotiationPromptBuilder - Property-Based Tests", () => {
     it("should include disagreements when present", () => {
       fc.assert(
         fc.property(
-          fc.array(fc.string({ minLength: 10, maxLength: 200 }), {
+          // Presentation-only disagreements are deliberately filtered out
+          fc.array(fc.string({ minLength: 10, maxLength: 200 }).filter(
+            (d) => !/format|structure|present/i.test(d),
+          ), {
             minLength: 1,
             maxLength: 10,
           }),
@@ -164,7 +170,7 @@ describe("NegotiationPromptBuilder - Property-Based Tests", () => {
               [],
             );
 
-            expect(prompt).toContain("IDENTIFIED DISAGREEMENTS");
+            expect(prompt).toContain("FACTUAL DISAGREEMENTS TO RESOLVE:");
             disagreements.forEach((disagreement) => {
               expect(prompt).toContain(disagreement);
             });

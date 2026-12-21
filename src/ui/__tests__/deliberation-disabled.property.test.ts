@@ -129,10 +129,10 @@ describe('Property 42: Deliberation hiding when disabled', () => {
           const html = await (ui as any).generateHTML();
 
           // Verify displayResponse function exists
-          expect(html).toContain('function displayResponse(decision)');
+          expect(html).toContain('function displayResponse(decision, apiKey = activeApiKey)');
 
           // Verify it updates responseContent, not deliberationContent directly
-          const displayResponseMatch = html.match(/function displayResponse\(decision\)\s*\{[\s\S]*?(?=\n {4}\/\/ Load deliberation data|\n {4}function )/);
+          const displayResponseMatch = html.match(/function displayResponse\(decision, apiKey = activeApiKey\)\s*\{[\s\S]*?(?=\n {4}\/\/ Load deliberation data|\n {4}function )/);
           expect(displayResponseMatch).toBeTruthy();
 
           if (displayResponseMatch) {
@@ -165,9 +165,9 @@ describe('Property 42: Deliberation hiding when disabled', () => {
 
           // Verify displayResponse loads deliberation data
           // Note: Current implementation always loads deliberation data, but UI controls visibility
-          expect(html).toContain('function displayResponse(decision)');
+          expect(html).toContain('function displayResponse(decision, apiKey = activeApiKey)');
           expect(html).toContain('loadDeliberationData');
-          expect(html).toContain('if (currentRequestId)');
+          expect(html).toContain('if (currentRequestId && apiKey) setTimeout(() => loadDeliberationData(currentRequestId, apiKey)');
         }
       ),
       { numRuns: 100 }

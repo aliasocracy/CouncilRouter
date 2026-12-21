@@ -154,7 +154,7 @@ describe('Property 28: Cache Fallback on Scraping Failure', () => {
     );
 
     test(
-        'error is thrown when scraping fails and no cache exists',
+        'static pricing is returned when scraping fails and no cache exists',
         async () => {
             await fc.assert(
                 fc.asyncProperty(providerArb, async (provider) => {
@@ -162,7 +162,13 @@ describe('Property 28: Cache Fallback on Scraping Failure', () => {
                     mockRedis.get.mockResolvedValueOnce(null);
 
                     // Attempt to scrape (will fail due to mocked scrapers)
-                    await expect(pricingService.scrapePricing(provider)).rejects.toThrow();
+                    const result = await pricingService.scrapePricing(provider);
+                    expect(result.length).toBeGreaterThan(0);
+                    result.forEach(price => {
+                        expect(price.modelName).toBeTruthy();
+                        expect(price.inputCostPerMillion).toBeGreaterThanOrEqual(0);
+                        expect(price.outputCostPerMillion).toBeGreaterThanOrEqual(0);
+                    });
 
                     // Verify cache was checked
                     expect(mockRedis.get).toHaveBeenCalledWith(`pricing:${provider}:fallback`);

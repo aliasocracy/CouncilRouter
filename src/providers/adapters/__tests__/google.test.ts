@@ -70,11 +70,12 @@ describe('GoogleAdapter', () => {
       const result = await adapter.sendRequest(testMember, 'Hello', undefined);
 
       expect(fetch).toHaveBeenCalledWith(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${mockApiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent`,
         expect.objectContaining({
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'x-goog-api-key': mockApiKey
           }
         })
       );
@@ -438,11 +439,12 @@ describe('GoogleAdapter', () => {
       await adapter.getHealth();
 
       expect(fetch).toHaveBeenCalledWith(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${mockApiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent`,
         expect.objectContaining({
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'x-goog-api-key': mockApiKey
           }
         })
       );

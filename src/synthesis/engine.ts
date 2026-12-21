@@ -1194,7 +1194,7 @@ export class SynthesisEngine implements ISynthesisEngine {
 
     // Check for explicit code request patterns
     const codeRequestPatterns = [
-      /\b(write|create|implement|code|program|script|function|method|class|algorithm)\b.*\b(code|function|class|program|script)\b/i,
+      /\b(write|create|generate|build|implement|code|program|script|function|method|class|algorithm)\b.*\b(code|function|class|program|script)\b/i,
       /\b(code|programming|coding|developer|software)\b/i,
       /\b(python|javascript|typescript|java|c\+\+|rust|go|ruby|php|swift|kotlin)\b/i,
       /\b(api|endpoint|backend|frontend|database|sql|query)\b.*\b(implement|create|write|build)\b/i,

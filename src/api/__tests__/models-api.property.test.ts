@@ -143,7 +143,7 @@ describe('Model API Endpoints - Property Tests', () => {
     test('Property 23: Pricing Data Inclusion - models with pricing should include it in response', async () => {
         await fc.assert(
             fc.asyncProperty(
-                fc.array(
+                fc.uniqueArray(
                     fc.record({
                         id: fc.string({ minLength: 1, maxLength: 50 }),
                         provider: fc.constantFrom<ProviderType>('openai', 'anthropic', 'google', 'xai'),
@@ -173,7 +173,7 @@ describe('Model API Endpoints - Property Tests', () => {
                         ),
                         discoveredAt: fc.date()
                     }),
-                    { minLength: 3, maxLength: 15 }
+                    { minLength: 3, maxLength: 15, selector: model => model.id }
                 ),
                 async (models) => {
                     // Mock database query

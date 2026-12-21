@@ -23,8 +23,14 @@ module.exports = {
   ],
   moduleFileExtensions: ['ts', 'js', 'json'],
   transform: {
-    '^.+\\.ts$': 'ts-jest'
+    '^.+\\.ts$': 'ts-jest',
+    // @openrouter/sdk ships ESM only, so compile it to CommonJS for Jest
+    '[/\\\\]node_modules[/\\\\]@openrouter[/\\\\].+\\.js$': ['ts-jest', {
+      tsconfig: { allowJs: true, module: 'commonjs', isolatedModules: true },
+      diagnostics: false
+    }]
   },
+  transformIgnorePatterns: ['[/\\\\]node_modules[/\\\\](?!@openrouter[/\\\\])'],
   reporters: [
     'default',
     ['jest-junit', {

@@ -313,8 +313,8 @@ describe('SynthesisEngine - Property-Based Tests', () => {
 
           // For each weight in the configuration, check if it appears in the output
           weights.forEach((weight, memberId) => {
-            // Check if this member contributed to the thread
-            const allExchanges = thread.rounds.flatMap(r => r.exchanges);
+            // Synthesis uses the initial (Round 0) answers only
+            const allExchanges = thread.rounds[0].exchanges;
             const memberContributed = allExchanges.some(e => e.councilMemberId === memberId);
 
             if (memberContributed) {

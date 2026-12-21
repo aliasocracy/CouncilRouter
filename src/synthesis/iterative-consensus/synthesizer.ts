@@ -105,6 +105,12 @@ implements IIterativeConsensusSynthesizer
 
     // Check for immediate consensus (all identical responses)
     if (this.allResponsesIdentical(currentResponses)) {
+      await this.logImmediateConsensus(request.id, {
+        totalRounds: 0,
+        finalSimilarity: 1.0,
+        deadlockDetected,
+        humanEscalationTriggered
+      });
       const finalResponse = this.selectFinalResponse(currentResponses);
       return this.buildConsensusDecision(finalResponse, request, {
         totalRounds: 0,
@@ -154,6 +160,12 @@ implements IIterativeConsensusSynthesizer
     );
 
     if (this.isConsensusAchieved(initialSimilarity, adjustedThreshold)) {
+      await this.logImmediateConsensus(request.id, {
+        totalRounds: 0,
+        finalSimilarity: initialSimilarity.averageSimilarity,
+        deadlockDetected,
+        humanEscalationTriggered
+      });
       const finalResponse = this.selectFinalResponse(currentResponses);
       return this.buildConsensusDecision(finalResponse, request, {
         totalRounds: 0,
@@ -220,6 +232,12 @@ implements IIterativeConsensusSynthesizer
         };
 
         const finalResponse = this.selectFinalResponse(currentResponses);
+        await this.logImmediateConsensus(request.id, {
+          totalRounds: round,
+          finalSimilarity: initialSimilarity.averageSimilarity,
+          deadlockDetected,
+          humanEscalationTriggered
+        });
         return this.buildConsensusDecision(finalResponse, request, {
           totalRounds: round,
           similarityProgression,
@@ -314,7 +332,9 @@ implements IIterativeConsensusSynthesizer
           `belowThreshold=${similarityResult.belowThresholdPairs.length} pairs`
         );
 
+        // A lone surviving member cannot form a consensus
         if (
+          currentResponses.length >= 2 &&
           this.isConsensusAchieved(similarityResult, currentAdjustedThreshold)
         ) {
           consensusAchieved = true;
@@ -369,6 +389,7 @@ implements IIterativeConsensusSynthesizer
         // Check for early termination mid-round (parallel mode)
         // Optimization: Check similarity incrementally as responses arrive
         if (
+          currentResponses.length >= 2 &&
           config.earlyTerminationEnabled &&
           config.negotiationMode === 'parallel' &&
           similarityResult.averageSimilarity >= config.earlyTerminationThreshold
@@ -390,6 +411,12 @@ implements IIterativeConsensusSynthesizer
           };
 
           const finalResponse = this.selectFinalResponse(currentResponses);
+          await this.logImmediateConsensus(request.id, {
+            totalRounds: round,
+            finalSimilarity: similarityResult.averageSimilarity,
+            deadlockDetected,
+            humanEscalationTriggered
+          });
           return this.buildConsensusDecision(finalResponse, request, {
             totalRounds: round,
             similarityProgression,
@@ -497,6 +524,28 @@ implements IIterativeConsensusSynthesizer
       ),
       agreementThreshold: config.agreementThreshold
     });
+  }
+
+  /** Consensus reached without a full negotiation round still gets its metadata row */
+  private async logImmediateConsensus(
+    requestId: string,
+    metadata: {
+      totalRounds: number;
+      finalSimilarity: number;
+      deadlockDetected: boolean;
+      humanEscalationTriggered: boolean;
+    }
+  ): Promise<void> {
+    if (!this.eventLogger) {return;}
+    try {
+      await this.eventLogger.logConsensusMetadata(requestId, {
+        ...metadata,
+        consensusAchieved: true,
+        fallbackUsed: false
+      });
+    } catch (error) {
+      console.warn('[IterativeConsensus] Failed to log consensus metadata:', error);
+    }
   }
 
   /**
